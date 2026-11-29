@@ -16,6 +16,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         ninja-build \
         python${TOOLS_PYTHON_VERSION} \
         rpm-build \
+        gdb-17.2 \
     && dnf clean all
 
 RUN python${TOOLS_PYTHON_VERSION} -m venv /opt/tools \
