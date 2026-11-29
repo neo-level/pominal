@@ -23,4 +23,4 @@ Diagnostics:
     Remove:
       - modernize-use-trailing-return-type
     CheckOptions:
-      readability-identifier-naming.VariableCase: CamelCase
+      readability-identifier-naming.VariableCase: lower_case
