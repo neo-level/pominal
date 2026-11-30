@@ -173,6 +173,36 @@ auto timer::update_config(const timer_config& config) -> void {
     status_.total_intervals = config_.intervals_before_long_break;
 }
 
+void timer::send_warning(std::unique_lock<std::mutex>& lock) {
+    using namespace std::chrono_literals;
+
+    if (status_.one_minute_warning_sent || status_.remaining > 60s || status_.remaining <= 0s) {
+        return;
+    }
+
+    if (!warning_callback_) {
+        return;
+    }
+
+    status_.one_minute_warning_sent = true;
+    const auto callback{warning_callback_};
+    const auto status_copy{status_};
+    lock.unlock();
+    callback(status_copy);
+    lock.lock();
+}
+
+void timer::send_tick(std::unique_lock<std::mutex>& lock) const {
+    if (!tick_callback_) {
+        return;
+    }
+    const auto callback{tick_callback_};
+    const auto status_copy{status_};
+    lock.unlock();
+    callback(status_copy);
+    lock.lock();
+}
+
 auto timer::timer_loop() -> void {
     using namespace std::chrono_literals;
     using clock = std::chrono::steady_clock;
@@ -200,29 +230,12 @@ auto timer::timer_loop() -> void {
             if (status_.remaining > 0s) {
                 status_.remaining -= 1s;
 
-                if (!status_.one_minute_warning_sent && status_.remaining <= 60s && status_.remaining > 0s) {
-                    status_.one_minute_warning_sent = true;
-                    if (warning_callback_) {
-                        const auto callback{warning_callback_};
-                        const auto status_copy{status_};
-                        lock.unlock();
-                        callback(status_copy);
-                        lock.lock();
-                    }
-                }
+                send_warning(lock);
 
-                if (tick_callback_) {
-                    const auto callback{tick_callback_};
-                    const auto status_copy{status_};
-                    lock.unlock();
-                    callback(status_copy);
-                    lock.lock();
-                }
+                send_tick(lock);
             }
 
-            if (status_.remaining <= 0s && status_.state != timer_state::idle) {
-                transition_to_next_state();
-            }
+            transition_to_next_state();
         }
 
         lock.unlock();
@@ -230,39 +243,44 @@ auto timer::timer_loop() -> void {
     }
 }
 
-auto timer::transition_to_next_state() -> void {
-    const auto old_state{status_.state};
-    auto new_state{timer_state::idle};
-
+auto timer::change_state() -> void {
     switch (status_.state) {
         case timer_state::focus:
             if (status_.current_interval >= status_.total_intervals) {
-                new_state = timer_state::long_break;
+                status_.state = timer_state::long_break;
                 status_.current_interval = 1;
             } else {
-                new_state = timer_state::short_break;
+                status_.state = timer_state::short_break;
             }
             break;
         case timer_state::short_break:
             status_.current_interval++;
-            new_state = timer_state::focus;
+            status_.state = timer_state::focus;
             break;
         case timer_state::long_break:
-            new_state = timer_state::focus;
+            status_.state = timer_state::focus;
             break;
         default:
-            new_state = timer_state::idle;
+            status_.state = timer_state::idle;
             active_ = false;
             break;
     }
+}
 
-    status_.state = new_state;
-    status_.remaining = calculate_duration(new_state);
+auto timer::transition_to_next_state() -> void {
+    using namespace std::chrono_literals;
+    if (status_.remaining > 0s && status_.state == timer_state::idle) {
+        return;
+    }
+
+    const auto old_state{status_.state};
+    change_state();
+    status_.remaining = calculate_duration(status_.state);
     status_.total = status_.remaining;
     status_.one_minute_warning_sent = false;
 
     if (state_change_callback_) {
-        state_change_callback_(old_state, new_state);
+        state_change_callback_(old_state, status_.state);
     }
 }
 

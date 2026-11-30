@@ -45,9 +45,12 @@ public:
     auto update_config(const timer_config& config) -> void;
 
 private:
+    void send_warning(std::unique_lock<std::mutex>& lock);
+    void send_tick(std::unique_lock<std::mutex>& lock) const;
     auto timer_loop() -> void;
     auto transition_to_next_state() -> void;
     auto calculate_duration(timer_state state) const -> std::chrono::seconds;
+    auto change_state() -> void;
 
     timer_config config_;
     timer_status status_;
