@@ -57,13 +57,13 @@ auto service::get_running_pid() -> pid_t {
 }
 
 auto service::setup_callbacks() -> void {
-    timer_.set_state_change_callback([this](timer_state /*old_state*/, const timer_state new_state) {
+    timer_.set_state_change_callback([this](timer_state /*old_state*/, const timer_state new_state) -> void {
         if (enable_sound_) {
             notification::sound_player::play_for_state(new_state);
         }
     });
 
-    timer_.set_warning_callback([this](const timer_status& /*status*/) {
+    timer_.set_warning_callback([this](const timer_status& /*status*/) -> void {
         if (enable_sound_) {
             notification::sound_player::play_warning();
         }
