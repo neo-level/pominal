@@ -10,7 +10,7 @@ enum class timer_state : std::uint8_t {
     focus,
     short_break,
     long_break,
-    paused
+    paused,
 };
 
 enum class command_type : std::uint8_t {
@@ -24,7 +24,7 @@ enum class command_type : std::uint8_t {
     short_break,
     long_break,
     interval,
-    shutdown
+    shutdown,
 };
 
 struct timer_config {
@@ -61,17 +61,19 @@ inline auto state_to_string(const timer_state state) -> std::string {
 }
 
 inline auto string_to_command(const std::string& cmd) -> command_type {
-    if (cmd == "start") return command_type::start;
-    if (cmd == "pause") return command_type::pause;
-    if (cmd == "stop") return command_type::stop;
-    if (cmd == "reset") return command_type::reset;
-    if (cmd == "skip") return command_type::skip;
-    if (cmd == "status") return command_type::status;
-    if (cmd == "focus") return command_type::focus;
-    if (cmd == "short-break") return command_type::short_break;
-    if (cmd == "long-break") return command_type::long_break;
-    if (cmd == "interval") return command_type::interval;
-    if (cmd == "shutdown") return command_type::shutdown;
+    if (cmd == "start") {return command_type::start;}
+    if (cmd == "pause") {return command_type::pause;}
+    if (cmd == "stop") {return command_type::stop;}
+    if (cmd == "reset") {return command_type::reset;}
+    if (cmd == "skip") {return command_type::skip;}
+    if (cmd == "status") {return command_type::status;}
+    if (cmd == "focus") {return command_type::focus;}
+    if (cmd == "short-break") {return command_type::short_break;}
+    if (cmd == "long-break") {return command_type::long_break;}
+    if (cmd == "interval") {return command_type::interval;}
+    if (cmd == "shutdown") {
+        return command_type::shutdown;
+    }
     return command_type::status;
 }
 
