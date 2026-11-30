@@ -1,10 +1,13 @@
 #include "service.hpp"
 #include "factory.hpp"
+#include "print"
 #include "protocol.hpp"
 #include "server_socket.hpp"
 #include "socket.hpp"
 #include "sound.hpp"
+#include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <unistd.h>
 
 namespace pominal::daemon {
@@ -103,7 +106,9 @@ auto service::write_pid_file() -> void {
 }
 
 auto service::remove_pid_file() -> void {
-    std::remove(pid_file_path);
+    if (std::error_code error; !std::filesystem::remove(pid_file_path, error) && error) {
+        std::println("Couldn't delete pid file: {}", error.message());
+    }
 }
 
 }
