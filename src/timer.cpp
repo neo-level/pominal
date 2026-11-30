@@ -11,7 +11,7 @@ timer::timer(const timer_config& config)
 
 timer::~timer() {
     {
-        std::lock_guard lock{mutex_};
+        std::scoped_lock const lock{mutex_};
         running_ = false;
     }
     cv_.notify_all();
@@ -21,7 +21,7 @@ timer::~timer() {
 }
 
 auto timer::start() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     if (status_.state == timer_state::paused) {
         status_.state = status_.previous_state;
         active_ = true;
@@ -44,7 +44,7 @@ auto timer::start() -> bool {
 }
 
 auto timer::pause() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     if (status_.state != timer_state::idle && status_.state != timer_state::paused) {
         status_.previous_state = status_.state;
         status_.state = timer_state::paused;
@@ -55,7 +55,7 @@ auto timer::pause() -> bool {
 }
 
 auto timer::stop() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     const auto old_state = status_.state;
     status_.state = timer_state::idle;
     status_.remaining = std::chrono::seconds{0};
@@ -70,7 +70,7 @@ auto timer::stop() -> bool {
 }
 
 auto timer::reset() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     if (status_.state != timer_state::idle) {
         status_.remaining = status_.total;
         status_.one_minute_warning_sent = false;
@@ -80,7 +80,7 @@ auto timer::reset() -> bool {
 }
 
 auto timer::skip() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     if (status_.state != timer_state::idle && status_.state != timer_state::paused) {
         transition_to_next_state();
         return true;
@@ -89,7 +89,7 @@ auto timer::skip() -> bool {
 }
 
 auto timer::set_focus() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     const auto old_state = status_.state;
     status_.state = timer_state::focus;
     status_.remaining = calculate_duration(timer_state::focus);
@@ -104,7 +104,7 @@ auto timer::set_focus() -> bool {
 }
 
 auto timer::set_short_break() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     const auto old_state = status_.state;
     status_.state = timer_state::short_break;
     status_.remaining = calculate_duration(timer_state::short_break);
@@ -119,7 +119,7 @@ auto timer::set_short_break() -> bool {
 }
 
 auto timer::set_long_break() -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     const auto old_state = status_.state;
     status_.state = timer_state::long_break;
     status_.remaining = calculate_duration(timer_state::long_break);
@@ -134,7 +134,7 @@ auto timer::set_long_break() -> bool {
 }
 
 auto timer::set_interval(const std::uint8_t interval) -> bool {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     if (interval >= 1 && interval <= status_.total_intervals) {
         status_.current_interval = interval;
         return true;
@@ -143,32 +143,32 @@ auto timer::set_interval(const std::uint8_t interval) -> bool {
 }
 
 auto timer::get_status() const -> timer_status {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     return status_;
 }
 
 auto timer::get_config() const -> timer_config {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     return config_;
 }
 
 auto timer::set_tick_callback(tick_callback callback) -> void {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     tick_callback_ = std::move(callback);
 }
 
 auto timer::set_state_change_callback(state_change_callback callback) -> void {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     state_change_callback_ = std::move(callback);
 }
 
 auto timer::set_warning_callback(warning_callback callback) -> void {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     warning_callback_ = std::move(callback);
 }
 
 auto timer::update_config(const timer_config& config) -> void {
-    std::lock_guard lock{mutex_};
+    std::scoped_lock const lock{mutex_};
     config_ = config;
     status_.total_intervals = config_.intervals_before_long_break;
 }
@@ -183,7 +183,7 @@ auto timer::timer_loop() -> void {
         std::unique_lock lock{mutex_};
 
         if (!active_) {
-            cv_.wait(lock, [this] {
+            cv_.wait(lock, [this] -> bool {
                 return !running_ || active_;
             });
             last_tick = clock::now();
