@@ -10,6 +10,7 @@ ARG GCOVR_VERSION=8.8
 RUN dnf install -y --setopt=install_weak_deps=False \
         cmake \
         gcc-c++ \
+        clang \
         git-core \
         glibc-static \
         libstdc++-static \
