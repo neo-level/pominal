@@ -27,6 +27,8 @@ add_library(
         pominal_lib STATIC
         src/timer.cpp
         src/socket.cpp
+        src/client_socket.cpp
+        src/server_socket.cpp
         src/display.cpp
         src/service.cpp
         src/daemon.cpp
