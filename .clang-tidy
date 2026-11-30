@@ -31,7 +31,7 @@ CheckOptions:
   - key: readability-identifier-naming.VariableCase
     value: lower_case
   - key: readability-identifier-naming.ConstantCase
-    value: UPPER_CASE
+    value: lower_case
   - key: readability-identifier-naming.PrivateMemberSuffix
     value: _
   - key: readability-function-cognitive-complexity.Threshold
