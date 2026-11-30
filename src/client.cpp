@@ -1,6 +1,6 @@
 #include "client.hpp"
+#include "client_socket.hpp"
 #include "display.hpp"
-#include "socket.hpp"
 
 namespace pominal::cli {
 

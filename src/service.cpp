@@ -1,6 +1,7 @@
 #include "service.hpp"
 #include "factory.hpp"
 #include "protocol.hpp"
+#include "server_socket.hpp"
 #include "socket.hpp"
 #include "sound.hpp"
 #include <fstream>

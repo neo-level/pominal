@@ -1,7 +1,7 @@
 #include "daemon.hpp"
+#include "client_socket.hpp"
 #include "protocol.hpp"
 #include "service.hpp"
-#include "socket.hpp"
 #include <csignal>
 #include <cstdlib>
 #include <fcntl.h>
