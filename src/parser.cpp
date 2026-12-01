@@ -1,19 +1,27 @@
 #include "parser.hpp"
 #include <chrono>
+#include <complex>
 #include <iostream>
 
 namespace pominal::cli {
 
-auto argument_parser::parse(const int argc, char* argv[]) -> parsed_args {
-    parsed_args result{};
-    std::vector<std::string> args{};
-
-    for (auto i{1}; i < argc; ++i) {
-        args.emplace_back(argv[i]);
+argument_parser::argument_parser(const std::span<std::string> args) {
+    for (auto i{1UZ}; i < args.size(); ++i) {
+        args_.emplace_back(args[i]);
     }
+}
 
-    for (std::size_t i{0}; i < args.size(); ++i) {
-        const auto& arg{args[i]};
+argument_parser::argument_parser(const int argc, char* argv[]) {
+    for (auto i{1}; i < argc; ++i) {
+        args_.emplace_back(argv[i]);
+    }
+}
+
+auto argument_parser::parse() const -> parsed_args {
+    parsed_args result{};
+
+    for (std::size_t i{0}; i < args_.size(); ++i) {
+        const auto& arg{args_.at(i)};
 
         if (arg == "-h" || arg == "--help") {
             result.show_help = true;
@@ -36,29 +44,29 @@ auto argument_parser::parse(const int argc, char* argv[]) -> parsed_args {
         }
 
         if (arg == "-f" || arg == "--focus-time") {
-            if (i + 1 < args.size()) {
-                result.config.focus_duration = std::chrono::minutes{std::stoi(args[++i])};
+            if (i + 1 < args_.size()) {
+                result.config.focus_duration = std::chrono::minutes{std::stoi(args_.at(++i))};
             }
             continue;
         }
 
         if (arg == "-s" || arg == "--short-break") {
-            if (i + 1 < args.size()) {
-                result.config.short_break_duration = std::chrono::minutes{std::stoi(args[++i])};
+            if (i + 1 < args_.size()) {
+                result.config.short_break_duration = std::chrono::minutes{std::stoi(args_.at(++i))};
             }
             continue;
         }
 
         if (arg == "-l" || arg == "--long-break") {
-            if (i + 1 < args.size()) {
-                result.config.long_break_duration = std::chrono::minutes{std::stoi(args[++i])};
+            if (i + 1 < args_.size()) {
+                result.config.long_break_duration = std::chrono::minutes{std::stoi(args_.at(++i))};
             }
             continue;
         }
 
         if (arg == "-i" || arg == "--intervals") {
-            if (i + 1 < args.size()) {
-                result.config.intervals_before_long_break = static_cast<std::uint8_t>(std::stoi(args[++i]));
+            if (i + 1 < args_.size()) {
+                result.config.intervals_before_long_break = static_cast<std::uint8_t>(std::stoi(args_.at(++i)));
             }
             continue;
         }

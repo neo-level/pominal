@@ -18,8 +18,13 @@ struct parsed_args {
 };
 
 class argument_parser {
+    std::vector<std::string> args_;
+
 public:
-    [[nodiscard]] static auto parse(int argc, char* argv[]) -> parsed_args;
+    argument_parser() = default;
+    explicit argument_parser(std::span<std::string> args);
+    explicit argument_parser(int argc, char* argv[]);
+    [[nodiscard]] auto parse() const -> parsed_args;
     static auto print_help() -> void;
 };
 

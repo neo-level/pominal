@@ -7,12 +7,18 @@
 
 auto main(const int argc, char* argv[]) -> int {
     using namespace pominal;
+    using namespace cli;
 
-    auto [command, config, extra_args, show_help, daemon_mode, stop_daemon, foreground_mode] =
-        cli::argument_parser::parse(argc, argv);
+    if (argc == 1) {
+        argument_parser::print_help();
+        return 0;
+    }
+
+    auto const parser{argument_parser(argc, argv)};
+    auto [command, config, extra_args, show_help, daemon_mode, stop_daemon, foreground_mode] = parser.parse();
 
     if (show_help) {
-        cli::argument_parser::print_help();
+        argument_parser::print_help();
         return 0;
     }
 
