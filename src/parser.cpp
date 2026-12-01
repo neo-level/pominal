@@ -17,65 +17,142 @@ argument_parser::argument_parser(const int argc, char* argv[]) {
     }
 }
 
+auto argument_parser::is_help(parsed_args& result, const std::vector<std::string>::value_type& arg) -> bool {
+    if (arg == "-h" || arg == "--help") {
+        result.show_help = true;
+        return true;
+    }
+    return false;
+}
+
+auto argument_parser::daemon_mode(parsed_args& result, const std::vector<std::string>::value_type& arg) -> bool {
+    if (arg == "-d" || arg == "--daemon") {
+        result.daemon_mode = true;
+        return true;
+    }
+    return false;
+}
+
+auto argument_parser::stop_daemon(parsed_args& result, const std::vector<std::string>::value_type& arg) -> bool {
+    if (arg == "--stop-daemon") {
+        result.stop_daemon = true;
+        return true;
+    }
+    return false;
+}
+auto argument_parser::is_foreground(parsed_args& result, const std::vector<std::string>::value_type& arg) -> bool {
+    if (arg == "--foreground") {
+        result.foreground_mode = true;
+        return true;
+    }
+    return false;
+}
+
+auto argument_parser::is_focus_time(const std::vector<std::string>::value_type& arg) -> bool {
+    return arg == "-f" || arg == "--focus-time";
+}
+
+auto argument_parser::set_focus_duration(parsed_args& result, std::size_t& argument) const -> void {
+    if (argument + 1 < args_.size()) {
+        result.config.focus_duration = std::chrono::minutes{std::stoi(args_.at(++argument))};
+    }
+}
+
+auto argument_parser::set_break_duration(parsed_args& result, std::size_t& argument) const -> void {
+    if (argument + 1 < args_.size()) {
+        result.config.short_break_duration = std::chrono::minutes{std::stoi(args_.at(++argument))};
+    }
+}
+
+auto argument_parser::is_short_break(const std::vector<std::string>::value_type& arg) -> bool {
+    return arg == "-s" || arg == "--short-break";
+}
+
+auto argument_parser::is_long_break(const std::vector<std::string>::value_type& arg) -> bool {
+    return arg == "-l" || arg == "--long-break";
+}
+
+auto argument_parser::set_long_break_duration(parsed_args& result, std::size_t& argument) const -> void {
+    if (argument + 1 < args_.size()) {
+        result.config.long_break_duration = std::chrono::minutes{std::stoi(args_.at(++argument))};
+    }
+}
+
+auto argument_parser::set_intervals(parsed_args& result, std::size_t& argument) const -> void {
+    if (argument + 1 < args_.size()) {
+        result.config.intervals_before_long_break = static_cast<std::uint8_t>(std::stoi(args_.at(++argument)));
+    }
+}
+
+auto argument_parser::is_interval(const std::vector<std::string>::value_type& arg) -> bool {
+    return arg == "-i" || arg == "--intervals";
+}
+
+auto argument_parser::validate_command(parsed_args& result, const std::vector<std::string>::value_type& arg) -> void {
+    if (!result.command) {
+        result.command = string_to_command(arg);
+    } else {
+        result.extra_args.push_back(arg);
+    }
+}
+auto argument_parser::option_handled(parsed_args& result, const std::vector<std::string>::value_type& arg) -> bool {
+    if (is_help(result, arg)) {
+        return true;
+    }
+
+    if (daemon_mode(result, arg)) {
+        return true;
+    }
+
+    if (stop_daemon(result, arg)) {
+        return true;
+    }
+
+    if (is_foreground(result, arg)) {
+        return true;
+    }
+    return false;
+}
+
+auto argument_parser::setting_handled(parsed_args& result, std::size_t argument,
+                                      const std::vector<std::string>::value_type& arg) const -> bool {
+    if (is_focus_time(arg)) {
+        set_focus_duration(result, argument);
+        return true;
+    }
+
+    if (is_short_break(arg)) {
+        set_break_duration(result, argument);
+        return true;
+    }
+
+    if (is_long_break(arg)) {
+        set_long_break_duration(result, argument);
+        return true;
+    }
+
+    if (is_interval(arg)) {
+        set_intervals(result, argument);
+        return true;
+    }
+    return false;
+}
+
 auto argument_parser::parse() const -> parsed_args {
     parsed_args result{};
 
     for (std::size_t i{0}; i < args_.size(); ++i) {
         const auto& arg{args_.at(i)};
 
-        if (arg == "-h" || arg == "--help") {
-            result.show_help = true;
+        if (option_handled(result, arg)) {
             continue;
         }
 
-        if (arg == "-d" || arg == "--daemon") {
-            result.daemon_mode = true;
+        if (setting_handled(result, i, arg)) {
             continue;
         }
 
-        if (arg == "--stop-daemon") {
-            result.stop_daemon = true;
-            continue;
-        }
-
-        if (arg == "--foreground") {
-            result.foreground_mode = true;
-            continue;
-        }
-
-        if (arg == "-f" || arg == "--focus-time") {
-            if (i + 1 < args_.size()) {
-                result.config.focus_duration = std::chrono::minutes{std::stoi(args_.at(++i))};
-            }
-            continue;
-        }
-
-        if (arg == "-s" || arg == "--short-break") {
-            if (i + 1 < args_.size()) {
-                result.config.short_break_duration = std::chrono::minutes{std::stoi(args_.at(++i))};
-            }
-            continue;
-        }
-
-        if (arg == "-l" || arg == "--long-break") {
-            if (i + 1 < args_.size()) {
-                result.config.long_break_duration = std::chrono::minutes{std::stoi(args_.at(++i))};
-            }
-            continue;
-        }
-
-        if (arg == "-i" || arg == "--intervals") {
-            if (i + 1 < args_.size()) {
-                result.config.intervals_before_long_break = static_cast<std::uint8_t>(std::stoi(args_.at(++i)));
-            }
-            continue;
-        }
-
-        if (!result.command) {
-            result.command = string_to_command(arg);
-        } else {
-            result.extra_args.push_back(arg);
-        }
+        validate_command(result, arg);
     }
 
     return result;
