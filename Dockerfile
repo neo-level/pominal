@@ -11,6 +11,11 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         cmake \
         gcc-c++ \
         clang \
+        compiler-rt \
+        clang-analyzer \
+        clang-libs \
+        llvm \
+        llvm-cov \
         git-core \
         glibc-static \
         libstdc++-static \
